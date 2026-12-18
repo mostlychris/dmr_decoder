@@ -24,6 +24,8 @@ Usage
 
 import argparse
 import asyncio
+import ctypes
+import ctypes.util
 import json
 import os
 import queue as _q_mod
@@ -552,6 +554,27 @@ class IcecastFeeder:
         print("[Icecast] Feeder stopped.")
 
 
+# ── RTL-SDR device selection ───────────────────────────────────────────────────
+
+def _device_index(device: str) -> int:
+    """Map a serial number (preferred) or index to a librtlsdr device index.
+
+    rtl_fm -d reads a zero-padded serial as a numeric index, so resolve it here.
+    """
+    lib = ctypes.CDLL(ctypes.util.find_library("rtlsdr") or "librtlsdr.so.0")
+    serials = []
+    for i in range(lib.rtlsdr_get_device_count()):
+        buf = ctypes.create_string_buffer(256)
+        lib.rtlsdr_get_device_usb_strings(i, None, None, buf)
+        serials.append(buf.value.decode(errors="replace"))
+    if device in serials:
+        return serials.index(device)
+    # "0" or "1" is an index; zero-padded or long numbers are serials.
+    if device.isdigit() and len(device) <= 2 and str(int(device)) == device:
+        return int(device)
+    raise RuntimeError(f"RTL-SDR with serial '{device}' not found (detected: {serials})")
+
+
 # ── DMR decoder pipeline ───────────────────────────────────────────────────────
 
 class DMRDecoder:
@@ -617,9 +640,10 @@ class DMRDecoder:
             "-p", str(c.get("ppm", 0)),
             "-M", c.get("rtlfm_mode", "fm"),
         ]
-        dev = c.get("device", 0)
-        if dev:
-            cmd += ["-d", str(dev)]
+        dev   = str(c.get("device", 0))
+        index = _device_index(dev)
+        print(f"[DMR] device '{dev}' → index {index}")
+        cmd += ["-d", str(index)]
         cmd += c.get("rtlfm_args", [])
         cmd.append("-")
         return cmd

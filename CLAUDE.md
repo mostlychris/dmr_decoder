@@ -28,7 +28,7 @@ Copy `decoder_config.example.json` → `decoder_config.json` and edit. Key field
 | `frequency` | Center frequency in MHz, e.g. `"464.0875"` |
 | `gain` | RTL-SDR gain in dB, e.g. `"40"` |
 | `ppm` | Frequency correction (this dongle: **-5** at 464 MHz) |
-| `device` | RTL-SDR device index (0 = rtl-scanner, **1 = DMR decoder**) |
+| `device` | RTL-SDR serial number as a string, e.g. `"000000001"` (preferred), or device index |
 | `decoder` | Decoder binary name, e.g. `"dsd-fme"` |
 | `decoder_format` | dsd-fme format flag value: `"g"` = force DMR, `"gf"` = auto/DMR-preferred (default), `"a"` = full auto, `"d"` = D-STAR |
 | `decoder_args` | Extra args passed to decoder, e.g. `[]` |
